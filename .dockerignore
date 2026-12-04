@@ -1,0 +1,10 @@
+.venv/
+.env
+data/
+*.db
+certs/*.pem
+__pycache__/
+.pytest_cache/
+anonymization/output/*.csv
+.git/
+.vscode/
