@@ -1,8 +1,8 @@
 """Student records (owner: Core app / RBAC).
 
-admin   -> read + create + change GPA
-instructor -> read only
-student -> no access (403); uses /anonymized instead
+admin      -> read every student, add a student (cannot change grades)
+instructor -> read every student, change a GPA
+student    -> only their own record, via GET /students/me
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -48,10 +48,9 @@ def create_student(body: StudentCreate, db: Session = Depends(get_db)) -> Studen
     if db.scalar(select(Student).where(Student.student_number == body.student_number)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Student number already exists")
     if body.national_id:
-        try:
-            student.national_id_enc = crypto.encrypt_field(body.national_id)
-        except NotImplementedError:
-            raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "Field encryption not implemented yet")
+        # aad = the student number: this ciphertext only decrypts for this student's row
+        student.national_id_enc = crypto.encrypt_field(body.national_id,
+                                                       aad=body.student_number.encode())
     db.add(student)
     db.commit()
     db.refresh(student)

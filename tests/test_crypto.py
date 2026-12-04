@@ -106,4 +106,6 @@ def test_national_id_is_stored_encrypted(client, headers):
         row = db.scalar(select(Student).where(Student.student_number == "S8888"))
     assert row.national_id_enc is not None
     assert "30301011234567" not in row.national_id_enc
-    assert decrypt_field(row.national_id_enc) == "30301011234567"
+    assert decrypt_field(row.national_id_enc, aad=b"S8888") == "30301011234567"
+    with pytest.raises(DecryptionError):               # copied onto another student's row: refused
+        decrypt_field(row.national_id_enc, aad=b"S1001")
