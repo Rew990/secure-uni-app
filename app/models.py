@@ -24,6 +24,7 @@ class User(Base):
     # TOTP secret, stored encrypted (MFA + Encryption owners)
     mfa_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    mfa_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 

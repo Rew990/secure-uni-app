@@ -1,6 +1,6 @@
 """Forgot password : reset with the authenticator (TOTP) code."""
 from urllib.parse import parse_qs, urlparse
-
+import time
 import pyotp
 
 from app.seed import STUDENT_LOGINS
@@ -28,7 +28,7 @@ def turn_on_mfa(client, username, password) -> pyotp.TOTP:
     h = {"Authorization": f"Bearer {token}"}
     uri = client.post("/auth/mfa/setup", headers=h).json()["provisioning_uri"]
     totp = pyotp.TOTP(parse_qs(urlparse(uri).query)["secret"][0])   # what the authenticator app stores
-    assert client.post("/auth/mfa/verify", json={"code": totp.now()}, headers=h).status_code == 200
+    assert client.post("/auth/mfa/verify", json={"code": totp.at(time.time() - 30)}, headers=h).status_code == 200
     return totp
 
 
@@ -42,8 +42,7 @@ def test_reset_with_authenticator_code(client, headers):
     assert reset(client, USERNAME, totp.now()).status_code == 204         # right code
 
     assert login(client, USERNAME, OLD_PASSWORD, totp.now()).status_code == 401   # old password gone
-    assert login(client, USERNAME, NEW_PASSWORD, totp.now()).status_code == 200
-
+    assert login(client, USERNAME, NEW_PASSWORD, totp.at(time.time() + 30)).status_code == 200
 
 def test_no_reset_without_mfa(client):
     # MFA not turned on: the student has to ask the admin instead

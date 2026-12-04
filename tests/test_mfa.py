@@ -1,6 +1,6 @@
 ﻿"""Part 3 tests: TOTP MFA setup, verify, login, and rate limiting."""
 from urllib.parse import parse_qs, urlparse
-
+import time
 import pyotp
 import pytest
 
@@ -58,12 +58,16 @@ def test_mfa_flow(client, mfa_user):
     secret = parse_qs(urlparse(uri).query)["secret"][0]
 
     assert client.post("/auth/mfa/verify", headers=auth, json={"code": "000000"}).status_code == 401
-    r = client.post("/auth/mfa/verify", headers=auth, json={"code": pyotp.TOTP(secret).now()})
+    totp = pyotp.TOTP(secret)
+    now = time.time()
+    r = client.post("/auth/mfa/verify", headers=auth, json={"code": totp.at(now - 30)})
     assert r.status_code == 200 and r.json()["mfa_enabled"] is True
 
     assert login(client).json()["detail"] == "MFA code required"
     assert login(client, "000000").json()["detail"] == "Invalid MFA code"
-    assert login(client, pyotp.TOTP(secret).now()).status_code == 200
+    code = totp.at(now)
+    assert login(client, code).status_code == 200
+    assert login(client, code).json()["detail"] == "Invalid MFA code"   # same code can't be reused
 
 
 def test_secret_is_stored_encrypted(client, mfa_user):

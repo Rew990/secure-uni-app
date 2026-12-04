@@ -10,6 +10,8 @@ login, MFA verify and password reset are rate limited to 5/minute (SlowApi).
 """
 
 import pyotp
+import time
+import hmac
 
 
 def generate_secret() -> str:
@@ -23,3 +25,12 @@ def provisioning_uri(secret: str, username: str) -> str:
 def verify_totp(secret: str, code: str) -> bool:
     return pyotp.TOTP(secret).verify(code, valid_window=1)
 
+def accepted_step(secret: str, code: str, last_step: int | None) -> int | None:
+    totp = pyotp.TOTP(secret)
+    now = int(time.time() // totp.interval)
+    for step in (now - 1, now, now + 1):
+        if last_step is not None and step <= last_step:
+            continue
+        if hmac.compare_digest(totp.generate_otp(step), code):
+            return step
+    return None
