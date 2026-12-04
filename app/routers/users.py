@@ -3,12 +3,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import User
 from app.roles import Role
-from app.schemas import UserCreate, UserOut
 from app.security.passwords import hash_password
 from app.security.rbac import get_db, require_role
-from app.models import Material, Student, User
+from app.models import Student, User
 from app.schemas import UserCreate, UserOut, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"], dependencies=[Depends(require_role(Role.ADMIN))])

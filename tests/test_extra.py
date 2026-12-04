@@ -31,3 +31,9 @@ def test_materials_permissions(client, headers, tmp_path, monkeypatch):
     d = client.get(f"/materials/{material_id}/download", headers=headers["student"])
     assert d.status_code == 200 and d.content == b"%PDF-1.4 test"
     assert client.get("/materials", headers=headers["admin"]).status_code == 403
+
+def test_fake_pdf_is_rejected(client, headers, tmp_path, monkeypatch):
+        monkeypatch.setattr(materials, "UPLOAD_DIR", tmp_path)
+        fake = {"file": ("notes.pdf", b"MZ this is really a program", "application/pdf")}
+        r = client.post("/materials", data={"title": "Fake"}, files=fake, headers=headers["instructor"])
+        assert r.status_code == 400

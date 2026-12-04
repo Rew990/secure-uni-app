@@ -8,7 +8,8 @@ from app.config import get_settings
 from app.database import new_session
 from app.models import Student
 from app.security.crypto import DecryptionError, decrypt_field, encrypt_field
-
+from types import SimpleNamespace
+from app.routers.auth import _mfa_aad
 
 @pytest.fixture
 def other_key(monkeypatch):
@@ -109,3 +110,10 @@ def test_national_id_is_stored_encrypted(client, headers):
     assert decrypt_field(row.national_id_enc, aad=b"S8888") == "30301011234567"
     with pytest.raises(DecryptionError):               # copied onto another student's row: refused
         decrypt_field(row.national_id_enc, aad=b"S1001")
+
+def test_mfa_secret_is_bound_to_its_user():
+    alice, bob = SimpleNamespace(id=1), SimpleNamespace(id=2)
+    token = encrypt_field("JBSWY3DPEHPK3PXP", aad=_mfa_aad(alice))
+    assert decrypt_field(token, aad=_mfa_aad(alice)) == "JBSWY3DPEHPK3PXP"
+    with pytest.raises(DecryptionError):          # copied onto Bob's row: refused
+        decrypt_field(token, aad=_mfa_aad(bob))

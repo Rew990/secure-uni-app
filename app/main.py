@@ -17,6 +17,9 @@ from app.routers import anonymized, auth, students, users, materials
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    s = get_settings()
+    if s.app_env != "dev" and s.jwt_secret.startswith("dev-only"):
+        raise RuntimeError("Set JWT_SECRET in .env before running outside dev")
     # Create the SQLite tables if they don't exist yet.
     Base.metadata.create_all(get_engine())
     if get_settings().seed_demo_users:

@@ -62,7 +62,7 @@ pytest -v
 | POST /students | yes | no | no |
 | PATCH /students/{id}/gpa | no | yes | no |
 | GET /students/me | no | no | yes |
-| POST /materials (PDF only) | no | yes | no |
+| POST /materials (PDF, PPTX, DOCX) | no | yes | no |
 | GET /materials, /materials/{id}/download | no | yes | yes |
 | GET /anonymized | yes | yes | no |
 | POST /anonymized/import | yes | no | no |

@@ -13,7 +13,7 @@ from app.security.rbac import get_current_user, require_role
 router = APIRouter(prefix="/materials", tags=["materials"])
 
 UPLOAD_DIR = Path("data/materials")
-ALLOWED = {".pdf", ".pptx", ".docx"}
+ALLOWED = {".pdf": b"%PDF", ".pptx": b"PK", ".docx": b"PK"}
 MAX_BYTES = 20 * 1024 * 1024  # 20 MB
 
 
@@ -31,7 +31,8 @@ async def upload_material(
     data = await file.read()
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "File too large")
-
+    if not data.startswith(ALLOWED[ext]):
+        raise HTTPException(400, "File content does not match its type")
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     stored = uuid4().hex + ext
     (UPLOAD_DIR / stored).write_bytes(data)
