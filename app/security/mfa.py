@@ -4,10 +4,9 @@ Interface the rest of the app relies on. Implement with PyOTP so codes work
 with Microsoft Authenticator. Login already calls `verify_totp` for any user
 whose `mfa_enabled` is True.
 
-TODO(auth):
-  - store the secret encrypted (app.security.crypto.encrypt_field)
-  - add /auth/mfa/setup and /auth/mfa/verify routes in app/routers/auth.py
-  - rate limit login + MFA with SlowApi (see app/main.py)
+The secret is stored encrypted (app.security.crypto.encrypt_field); the
+/auth/mfa/setup and /auth/mfa/verify routes live in app/routers/auth.py, and
+login, MFA verify and password reset are rate limited to 5/minute (SlowApi).
 """
 
 import pyotp
