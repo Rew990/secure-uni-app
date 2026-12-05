@@ -3,14 +3,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler        # NEW
 from slowapi.errors import RateLimitExceeded            # NEW
 
 from app.config import get_settings
 from app.database import get_engine
-from app.limiter import limiter                         # NEW
+from app.limiter import limiter
+from app.security.crypto import DecryptionError
+import logging
 from app.models import Base
 from app.routers import anonymized, auth, students, users, materials
 
@@ -33,6 +35,11 @@ app = FastAPI(title="Secure University Records", version="0.1.0", lifespan=lifes
 # Rate limiting: at most 5 login / MFA attempts per minute per IP (see app/limiter.py)
 app.state.limiter = limiter                                                  # NEW
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)   # NEW
+@app.exception_handler(DecryptionError)
+async def decryption_error_handler(request, exc: DecryptionError) -> JSONResponse:
+    logging.getLogger("app.crypto").warning("Decryption failed on %s: %s", request.url.path, exc)
+    return JSONResponse(status_code=401, content={"detail": "Authentication failed"})
+
 
 app.include_router(auth.router)
 app.include_router(users.router)
