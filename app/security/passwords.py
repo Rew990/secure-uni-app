@@ -1,8 +1,7 @@
 """Password hashing with Argon2id (owner: Authentication & MFA).
 
 Working baseline so login and RBAC can be tested from day one.
-TODO(auth): tune Argon2 parameters, add password policy checks.
-"""
+Uses argon2-cffi's default Argon2id parameters (RFC 9106 recommendations)."""
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
